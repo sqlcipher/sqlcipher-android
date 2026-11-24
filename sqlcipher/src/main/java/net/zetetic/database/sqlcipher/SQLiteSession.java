@@ -439,7 +439,18 @@ public final class SQLiteSession {
         } else {
             try {
                 if (successful) {
-                    mConnection.execute("COMMIT;", null, cancellationSignal); // might throw
+                    try {
+                        mConnection.execute("COMMIT;", null, cancellationSignal); // might throw
+                    }
+                    catch (RuntimeException commitFailure) {
+                        try {
+                            mConnection.execute("ROLLBACK;", null, null);
+                        }
+                        catch (RuntimeException rollbackFailure) {
+                            commitFailure.addSuppressed(rollbackFailure);
+                        }
+                        throw commitFailure;
+                    }
                 } else {
                     mConnection.execute("ROLLBACK;", null, cancellationSignal); // might throw
                 }
