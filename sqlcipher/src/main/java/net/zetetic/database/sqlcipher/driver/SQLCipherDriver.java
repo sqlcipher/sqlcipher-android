@@ -13,21 +13,41 @@ public class SQLCipherDriver implements SQLiteDriver {
     private final byte[] passphrase;
     private final SQLiteDatabaseHook hook;
     private final DatabaseErrorHandler handler;
+    private final boolean enableWriteAheadLogging;
 
     public SQLCipherDriver(
             byte[] passphrase,
             SQLiteDatabaseHook hook,
             DatabaseErrorHandler handler){
+        this(passphrase, hook, handler, false);
+    }
+
+    public SQLCipherDriver(
+            byte[] passphrase,
+            SQLiteDatabaseHook hook,
+            DatabaseErrorHandler handler,
+            boolean enableWriteAheadLogging){
         this.passphrase = passphrase;
         this.hook = hook;
         this.handler = handler;
+        this.enableWriteAheadLogging = enableWriteAheadLogging;
     }
 
     @NonNull
     @Override
     public SQLiteConnection open(
             @NonNull String filename) {
-        var db = SQLiteDatabase.openOrCreateDatabase(filename, passphrase, null, handler, hook);
+        var flags = SQLiteDatabase.CREATE_IF_NECESSARY;
+        if(enableWriteAheadLogging){
+            flags |= SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING;
+        }
+        var db = SQLiteDatabase.openDatabase(
+                filename,
+                passphrase,
+                null,
+                flags,
+                handler,
+                hook);
         return new SQLCipherConnection(db);
     }
 
