@@ -696,6 +696,62 @@ public class SQLCipherDatabaseTest extends AndroidSQLCipherTestCase {
     }
   }
 
+  @Test
+  public void shouldNotObserveChangesFromFailedTransaction(){
+    database.setForeignKeyConstraintsEnabled(true);
+    database.execSQL("CREATE TABLE parent(id INTEGER PRIMARY KEY)");
+    database.execSQL("CREATE TABLE child(id INTEGER REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED)");
+
+    database.beginTransaction();
+    database.execSQL("INSERT INTO child VALUES (1)");
+    database.setTransactionSuccessful();
+    try {
+      database.endTransaction(); // COMMIT fails: parent 1 does not exist
+      throw new AssertionError("Expected a constraint exception");
+    } catch (android.database.sqlite.SQLiteConstraintException expected) {
+      // db.inTransaction() is false here.
+    }
+
+    try (android.database.Cursor cursor = database.rawQuery(
+            "SELECT count(*) FROM child", (String[]) null)) {
+      cursor.moveToFirst();
+      int count = cursor.getInt(0); // observed 1; expected 0
+      assertThat(count, is(0));
+    }
+  }
+
+  @Test
+  public void shouldBeginNewTransactionAfterFailedCommit(){
+    database.setForeignKeyConstraintsEnabled(true);
+    database.execSQL("CREATE TABLE parent(id INTEGER PRIMARY KEY)");
+    database.execSQL("CREATE TABLE child(id INTEGER REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED)");
+
+    database.beginTransaction();
+    database.execSQL("INSERT INTO child VALUES (1)");
+    database.setTransactionSuccessful();
+    try {
+      database.endTransaction(); // COMMIT fails: parent 1 does not exist
+      throw new AssertionError("Expected a constraint exception");
+    } catch (android.database.sqlite.SQLiteConstraintException expected) {
+    }
+
+    // Previously threw: cannot start a transaction within a transaction
+    database.beginTransaction();
+    try {
+      database.execSQL("INSERT INTO parent VALUES (1)");
+      database.execSQL("INSERT INTO child VALUES (1)");
+      database.setTransactionSuccessful();
+    } finally {
+      database.endTransaction();
+    }
+
+    try (android.database.Cursor cursor = database.rawQuery(
+            "SELECT count(*) FROM child", (String[]) null)) {
+      cursor.moveToFirst();
+      assertThat(cursor.getInt(0), is(1));
+    }
+  }
+
   private boolean compareDigestForAllColumns(
     Cursor cursor,
     MessageDigest digest,
