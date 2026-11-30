@@ -4,6 +4,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.core.Is.is;
 import static org.hamcrest.core.IsNull.nullValue;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.content.ContentValues;
@@ -22,6 +24,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -674,6 +677,23 @@ public class SQLCipherDatabaseTest extends AndroidSQLCipherTestCase {
     assertThat(type_c, is(Cursor.FIELD_TYPE_NULL));
     assertThat(type_d, is(Cursor.FIELD_TYPE_FLOAT));
     assertThat(type_e, is(Cursor.FIELD_TYPE_BLOB));
+  }
+
+  @Test
+  public void shouldNotAllowWriteOperationWithReadOnlyTransaction() {
+    database.execSQL("CREATE TABLE t1(a, b)");
+    database.beginTransactionReadOnly();
+    try {
+      try (var cursor = database.rawQuery("SELECT count(*) FROM t1", null)) {
+        cursor.moveToFirst();
+      }
+      var ex = assertThrows(
+              SQLiteException.class,
+              () -> database.execSQL("INSERT INTO t1 VALUES(1, 2)"));
+      assertTrue(Objects.requireNonNull(ex.getMessage()).contains("read-only"));
+    } finally {
+      database.endTransaction();
+    }
   }
 
   private boolean compareDigestForAllColumns(
