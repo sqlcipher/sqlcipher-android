@@ -619,9 +619,13 @@ public final class SQLiteConnectionPool implements Closeable {
 
             // When in WAL mode, we want to avoid the startup penalty of creating both a primary and
             // non-primary connection for initial read operations on the database. If the pool of non-primary
-            // connections has not been initialized yet, and the primary connection is available, use the primary.
-            // If the primary connection is required, always use that.
-            if ((mAvailablePrimaryConnection != null && mAvailableNonPrimaryConnections.isEmpty()) || wantPrimaryConnection) {
+            // connections has not been initialized yet, and the primary connection is available,
+            // and no connections are acquired, use the primary. If the primary connection is
+            // required, always use that.
+            if ((mAvailablePrimaryConnection != null
+                    && mAvailableNonPrimaryConnections.isEmpty()
+                    && mAcquiredConnections.isEmpty())
+                    || wantPrimaryConnection) {
                 connection = tryAcquirePrimaryConnectionLocked(connectionFlags);
                 if (connection != null) {
                     return connection;

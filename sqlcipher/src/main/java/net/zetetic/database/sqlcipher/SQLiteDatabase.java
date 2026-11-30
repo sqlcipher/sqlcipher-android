@@ -402,12 +402,16 @@ public final class SQLiteDatabase extends SQLiteClosable implements SupportSQLit
     }
 
     public void beginTransactionReadOnly() {
-        beginTransaction();
+        beginTransactionReadOnlyInternal(null);
     }
 
     public void beginTransactionWithListenerReadOnly(
             android.database.sqlite.SQLiteTransactionListener transactionListener){
-        beginTransactionWithListener(transactionListener);
+        beginTransactionReadOnlyInternal(new SQLiteTransactionListener() {
+            @Override public void onBegin()    { transactionListener.onBegin(); }
+            @Override public void onCommit()   { transactionListener.onCommit(); }
+            @Override public void onRollback() { transactionListener.onRollback(); }
+        });
     }
 
     /**
@@ -555,6 +559,19 @@ public final class SQLiteDatabase extends SQLiteClosable implements SupportSQLit
     public void beginTransactionWithListenerNonExclusive(
             SQLiteTransactionListener transactionListener) {
         beginTransaction(transactionListener, false);
+    }
+
+    private void beginTransactionReadOnlyInternal(
+            SQLiteTransactionListener transactionListener) {
+        acquireReference();
+        try {
+            getThreadSession().beginTransaction(
+                    SQLiteSession.TRANSACTION_MODE_DEFERRED,
+                    transactionListener,
+                    getThreadDefaultConnectionFlags(true /*readOnly*/), null);
+        } finally {
+            releaseReference();
+        }
     }
 
     private void beginTransaction(SQLiteTransactionListener transactionListener,
