@@ -35,6 +35,7 @@ LOCAL_CFLAGS += \
 	-DSQLITE_ENABLE_SNAPSHOT                         \
 	-DSQLITE_USE_URI                                 \
 	-DSQLITE_EXTRA_INIT=sqlcipher_extra_init         \
+	-DSQLITE_EXTRA_INIT_MUTEXED=sqlcipher_extra_init \
 	-DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown
 endif
 
