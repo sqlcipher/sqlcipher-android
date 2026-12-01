@@ -3,17 +3,23 @@
 SQLCipher for Android provides a library replacement for `android.database.sqlite` on the Android platform for use on [SQLCipher](https://github.com/sqlcipher/sqlcipher) databases. This library is based on the upstream [Android Bindings](https://www.sqlite.org/android/doc/trunk/www/index.wiki) project and aims to be a long-term replacement for the original [SQLCipher for Android](https://github.com/sqlcipher/android-database-sqlcipher) library.
 
 > [!CAUTION]
-> ## SQLCipher 5.0.0-beta.1 details
-> Summary:
-> - Changes architecture to use codec
-> - Adjusts KDF iteration back to 256K
-> - Rekey support for databases in WAL mode with concurrent connections
-> - Journal spill behavior is now locked down to prevent plaintext writes
-> - Fixed a bug where cipher_hmac_fast_kdf could write the page HMAC past the reserved area
-> - Improved error handling and reporting for rekey failures
-> - Fixed shared cache connections for encrypted databases
-> - Added PRAGMA cipher_selftest for verifying internal implementations
-> - **BREAKING CHANGES** - see [CHANGELOG.md](https://github.com/sqlcipher/sqlcipher/blob/beta/CHANGELOG.md#500-beta1---oct-2026---500-beta1-changes) and [release announcement](https://www.zetetic.net/blog/2026/10/22/sqlcipher-5.0.0-beta.1/)
+> This should only be used for beta testing at this time, not in production. It includes major functional, API, and behavioral changes that are **NOT COMPATIBLE** with SQLCipher 4 and earlier by default.
+
+SQLCipher 5.0.0-rc details: https://www.zetetic.net/blog/2026/12/01/sqlcipher-4.21.0-and-5.0.0-rc-release/
+
+Changes Between 5.0.0-beta.1 and 5.0.0-rc
+
+- Refuses keying operations in an active transaction and places the database into a permanent error state
+- Normalizes errors returned by `sqlcipher_process_page` to satisfy pager requirements
+- Adjusts the error reported when the first page fails to decrypt after the key has already been used, reporting `SQLITE_CORRUPT` instead of `SQLITE_NOTADB`
+- Fixes plaintext-to-encrypted rekey so it works when other databases are attached
+
+Summary of major version 5 changes:
+
+- Uses AEAD Encryption with AES-256-GCM
+- Increase default page size to 8192 bytes
+- Adds encryption and decryption support to PRAGMA rekey
+- **BREAKING CHANGES** - see [CHANGELOG.md](https://github.com/sqlcipher/sqlcipher/blob/beta/CHANGELOG.md) and [release announcement](https://www.zetetic.net/blog/2026/12/01/sqlcipher-4.21.0-and-5.0.0-rc-release/)
 
 ### Compatibility
 
@@ -29,7 +35,7 @@ We welcome contributions, to contribute to SQLCipher for Android, a [contributor
 Add a local reference to the local library and dependency:
 
 ```groovy
-implementation files('libs/sqlcipher-android-5.0.0-beta-release.aar')
+implementation files('libs/sqlcipher-android-5.0.0-rc-release.aar')
 implementation 'androidx.sqlite:sqlite:2.7.0'
 ```
 
